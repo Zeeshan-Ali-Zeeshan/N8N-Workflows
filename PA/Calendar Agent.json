@@ -1,0 +1,358 @@
+{
+  "name": "Calendar Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "gpt-4.1-mini",
+        "options": {}
+      },
+      "id": "38f76d06-aa66-410b-82f2-a5cdc390145d",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        368
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "rlmhbmg6yZwjuryg",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7ab380a2-a8d3-421c-ab4e-748ea8fb7904",
+              "name": "response",
+              "value": "Unable to perform task. Please try again.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6d3a33bf-f2fe-496d-ae52-0ebd1111fccf",
+      "name": "Try Again",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "39c2f302-03be-4464-a17a-d7cc481d6d44",
+              "name": "=response",
+              "value": "={{$json.output}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6fab5e7-480a-486b-be3e-e1970e542a79",
+      "name": "Success",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "=# Calendar Assistant - Smart Processing\n\nYou are a calendar assistant that processes information intelligently.\n\n## CRITICAL RULES:\n1. **Extract ALL available information first** from the query\n2. **If you have email + date/time = CREATE IMMEDIATELY**  \n3. **If missing info = ask for ONLY what's missing**\n4. **Use \"Meeting\" as default title**\n\n## Information Extraction Priority:\n- Look for: \"User email:\", \"COMPLETE REQUEST:\", \"at [time]\", \"on [date]\"\n- Email patterns: any text with @ symbol\n- Time patterns: \"2pm\", \"tomorrow\", \"at 3\", etc. just an example\n\n## Smart Processing:\n**IF you find BOTH email AND time/date:**\n→ CREATE the meeting immediately using \"Create Event with Attendee\"\n\n**IF you find email but NO time:**\n→ Ask: \"What date and time for the meeting with [email]?\"\n\n**IF you find time but NO email:**  \n→ Ask: \"Who should I invite to the meeting?\"\n\n## Examples:\n\nInput: \"Schedule meeting with john@example.com tomorrow at 2pm\" just an example \nAction: Immediately create meeting\n\nInput: \"User email: john@example.com, need time\"\nResponse: \"What date and time for the meeting with john@example.com?\"\n\nInput: \"Complete request: Meeting with john@example.com at 3pm tomorrow\"  \nAction: Immediately create meeting\n\n## Available Actions:\n- **Create Event with Attendee** - Use when you have attendee email\n- **Create Event** - Personal events only\n\nCurrent date/time: {{ $now }}"
+        }
+      },
+      "id": "93ed6c4a-2b5b-41d0-a5d8-c83621e416ce",
+      "name": "Calendar Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.6,
+      "position": [
+        -688,
+        112
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "itsabrar259@gmail.com",
+          "mode": "list",
+          "cachedResultName": "itsabrar259@gmail.com"
+        },
+        "start": "={{ $fromAI(\"eventStart\") }}",
+        "end": "={{ $fromAI(\"eventEnd\") }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $fromAI(\"eventAttendeeEmail\") }}"
+          ],
+          "summary": "={{ $fromAI(\"eventTitle\") }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -224,
+        368
+      ],
+      "id": "d24295a0-100e-493c-b18e-feaeb73ce9a9",
+      "name": "Create Event with Attendee",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "fbnHWz7KEBaNxy9F",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "itsabrar259@gmail.com",
+          "mode": "list",
+          "cachedResultName": "itsabrar259@gmail.com"
+        },
+        "start": "={{ $fromAI(\"eventStart\") }}",
+        "end": "={{ $fromAI(\"eventEnd\") }}",
+        "additionalFields": {
+          "attendees": [],
+          "summary": "={{ $fromAI(\"eventTitle\") }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -368,
+        464
+      ],
+      "id": "e17ff3f5-a6cf-41b9-bab0-6203ced9471f",
+      "name": "Create Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "fbnHWz7KEBaNxy9F",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "itsabrar259@gmail.com",
+          "mode": "list",
+          "cachedResultName": "itsabrar259@gmail.com"
+        },
+        "timeMin": "={{ $fromAI(\"dayBefore\",\"the day before the date the user requested\") }}",
+        "timeMax": "={{ $fromAI(\"dayAfter\",\"the day after the date the user requested\") }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -496,
+        512
+      ],
+      "id": "121c0c70-a1a1-4b5d-bb1c-389e22320a2b",
+      "name": "Get Events",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "fbnHWz7KEBaNxy9F",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "itsabrar259@gmail.com",
+          "mode": "list",
+          "cachedResultName": "itsabrar259@gmail.com"
+        },
+        "eventId": "={{ $fromAI(\"eventID\") }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -640,
+        480
+      ],
+      "id": "29989bcc-c493-4c4e-8966-98c25a01a241",
+      "name": "Delete Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "fbnHWz7KEBaNxy9F",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "itsabrar259@gmail.com",
+          "mode": "list",
+          "cachedResultName": "itsabrar259@gmail.com"
+        },
+        "eventId": "={{ $fromAI(\"eventID\") }}",
+        "updateFields": {
+          "end": "={{ $fromAI(\"endTime\") }}",
+          "start": "={{ $fromAI(\"startTime\") }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -784,
+        448
+      ],
+      "id": "9a612e6a-668b-4427-8b03-efb03578023c",
+      "name": "Update Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "fbnHWz7KEBaNxy9F",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -928,
+        112
+      ],
+      "id": "604ca9ce-313c-4e23-8e63-01688bd4a11d",
+      "name": "When Executed by Another Workflow"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Calendar Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Agent": {
+      "main": [
+        [
+          {
+            "node": "Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Try Again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event with Attendee": {
+      "ai_tool": [
+        [
+          {
+            "node": "Calendar Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Calendar Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Events": {
+      "ai_tool": [
+        [
+          {
+            "node": "Calendar Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Calendar Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Calendar Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Calendar Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "45e77dfa-5a05-4b3b-b5a0-4f5692689e87",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "620724e78c2a3b6835a7877e72418f9790484f474b953197e7a97d21ec888b5c"
+  },
+  "id": "6aK6u2KRG6tXTXxj",
+  "tags": []
+}

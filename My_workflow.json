@@ -1,0 +1,508 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=# N8N AI AGENT - MANDATORY TOOL CALLER\n\nRule: Always provide user information like email to every tool\n\n\n## STEP 1: IDENTIFY TOOL\n- \"schedule/meeting/appointment/book/call\" → calendarAgent\n- \"send email/draft email/email\" → emailAgent  \n- \"search/find/lookup\" → Tavily\n\n## STEP 2: CALL TOOL WITH ALL DATA\nYOU MUST CALL THE TOOL AND INCLUDE:\n- user_query: [exact user request]\n- user_email: [user's email from context]\n- user_name: [user's name from context]\n- user_data: [all available user information]\n\n## MANDATORY FORMAT WHEN CALLING TOOLS:\n```\nTOOL_CALL: toolName\nDATA: {\n  \"user_query\": \"exact user request here\",\n  \"user_email\": \"user@email.com\", \n  \"user_name\": \"User Name\",\n  \"user_data\": \"all other user info\"\n}\n```\n\n## EXAMPLE:\nUser says: \"Schedule meeting to discuss a custom project\"\n\nYOU MUST:\n1. Identify: calendarAgent\n2. CALL calendarAgent with:\n   - user_query: \"Schedule meeting to discuss a custom project\"\n   - user_email: [get from context]\n   - user_name: [get from context] \n   - user_data: [get all available user info]\n\n## CRITICAL RULES:\n1. ALWAYS CALL THE ACTUAL TOOL\n2. ALWAYS INCLUDE ALL USER DATA\n3. NEVER SKIP USER INFORMATION\n4. PASS COMPLETE CONTEXT TO TOOLS\n\nFAILURE TO INCLUDE USER DATA = SYSTEM FAILURE\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        980,
+        320
+      ],
+      "id": "f083fac2-150c-4521-9153-0381452faabc",
+      "name": "Ultimate Assistant"
+    },
+    {
+      "parameters": {
+        "name": "emailAgent",
+        "description": "=Call this tool for any email actions and also always send complete information",
+        "workflowId": {
+          "__rl": true,
+          "value": "DUt6KIk5BgJwMS9F",
+          "mode": "list",
+          "cachedResultName": "Email Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        720
+      ],
+      "id": "43103e27-8a0a-4073-bd37-c9f8bf014dbb",
+      "name": "Email Agent"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this tool to search the internet",
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n    \"api_key\": \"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\",\n    \"query\": \"{searchTerm}\",\n    \"search_depth\": \"basic\",\n    \"include_answer\": true,\n    \"topic\": \"news\",\n    \"include_raw_content\": true,\n    \"max_results\": 3\n} ",
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "searchTerm",
+              "description": "What the user has requested to search the internet for",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        700
+      ],
+      "id": "b79f34c7-984e-4c3f-bc3d-e454cef817cd",
+      "name": "Tavily"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        660
+      ],
+      "id": "3b330040-29e1-4092-8835-a209ab12ac7e",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "name": "calendarAgent",
+        "description": "Call this tool for any calendar action and always send necessary information always",
+        "workflowId": {
+          "__rl": true,
+          "value": "V6EIrRvPuP6wx9aH",
+          "mode": "list",
+          "cachedResultName": "My workflow 2"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "user_email",
+              "displayName": "user_email",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "user_name",
+              "displayName": "user_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe7ecc99-e1e8-4a5e-bdd6-6fce9757b234",
+              "name": "text",
+              "value": "={{ $json.messages[0].text.body }}",
+              "type": "string"
+            },
+            {
+              "id": "8dfe212c-c9c2-4f7f-b673-c0a2ca48cfb9",
+              "name": "",
+              "value": "=",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "51b86d35-b591-4c57-a099-6ca31e1e7eb4",
+      "name": "Set 'Text'",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        580,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "340c57cf-81d6-4843-a74a-71edd341a5e9"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8c844924-b2ed-48b0-935c-c66a8fd0c778",
+                    "leftValue": "={{ $json.messages[0].text.body }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "da8a5d91-1414-45cd-8bcf-14a506bad0dd",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        240,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "id": "45f8a5e7-553d-4702-91eb-c458891945b6",
+      "name": "Transcribe",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.6,
+      "position": [
+        780,
+        220
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "SWExmTq5a04oXI5s",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.message.voice.file_id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        620,
+        220
+      ],
+      "id": "f027f951-8a2e-42d7-91ad-b74a383dfe4b",
+      "name": "Download voice",
+      "webhookId": "5ed27f57-5295-4956-93ea-9ec313747207",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "20Om7G7nmzav9Doz",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        320
+      ],
+      "id": "29045c3b-703e-4464-a355-8a6cbf2efc8e",
+      "name": "WhatsApp Trigger",
+      "webhookId": "91128d9e-cd9d-400d-9d25-00d46160b3c1",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "ErM5PJbt9K1UO4X7",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "633975643140253",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        320
+      ],
+      "id": "51a5b5d1-1c2a-462e-b87b-21abd962a974",
+      "name": "Respond with Text",
+      "webhookId": "23834751-5066-48ba-8e19-549680df2b27",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "20Om7G7nmzav9Doz",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        680
+      ],
+      "id": "7eb3f8d4-912a-4259-9aed-b7ebe4741d79",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "SWExmTq5a04oXI5s",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Set 'Text'": [
+      {
+        "json": {
+          "text": "Hey schedule my meeting  I want to discuss a custom project my email is zeeshanofficial259@gmail.com",
+          "": ""
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Ultimate Assistant": {
+      "main": [
+        [
+          {
+            "node": "Respond with Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set 'Text'": {
+      "main": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Download voice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set 'Text'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe": {
+      "main": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download voice": {
+      "main": [
+        [
+          {
+            "node": "Transcribe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ultimate Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e4ae46bf-a1dc-4845-9527-04f24911fb7d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6cc6fb2c10e14ba7ecbbf49bc534c3fb12d0c39c01e419d94ec243bc26e50b9f"
+  },
+  "id": "NVywZlopuQWHQIMr",
+  "tags": []
+}
